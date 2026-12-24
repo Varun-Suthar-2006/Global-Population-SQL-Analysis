@@ -1,162 +1,247 @@
--- Global Population & Geographic Insights Using SQL (Sapphire IQ)
+-- Global population & geographic insights using sql (sapphire iq)
 -- Student: Varun Suthar
--- Database: MySQL World sample database. Load world.sql first.
-USE world;
+-- Database: mysql world sample database. load world.sql first.
+
+use world;
 
 -- ================= Objective 1: Explore countries and cities =================
+
 -- 1.1 All countries
-SELECT Name FROM country ORDER BY Name;
+select name from country order by name;
 
 -- 1.2 First 10 countries (alphabetical) with population
-SELECT Name, Population FROM country ORDER BY Name LIMIT 10;
+select name, population from country order by name limit 10;
 
--- 1.3 Countries in Asia, Europe and Africa
-SELECT Name, Continent FROM country
-WHERE Continent IN ('Asia','Europe','Africa') ORDER BY Continent, Name;
+-- 1.3 Countries in asia, europe and africa
+select name, continent from country
+where continent in ('asia','europe','africa')
+order by continent, name;
 
 -- 1.4 Cities with more than 5 million people
-SELECT Name, CountryCode, Population FROM city
-WHERE Population > 5000000 ORDER BY Population DESC;
+select name, countrycode, population from city
+where population > 5000000
+order by population desc;
+
 
 -- ================= Objective 2: Connect multiple tables =================
--- 2.1 Each city with its country
-SELECT ci.Name AS City, co.Name AS Country
-FROM city ci JOIN country co ON co.Code = ci.CountryCode
-ORDER BY Country, City;
 
--- 2.2 Each country with its capital (LEFT JOIN keeps countries without one)
-SELECT co.Name AS Country, ci.Name AS Capital
-FROM country co LEFT JOIN city ci ON ci.ID = co.Capital
-ORDER BY Country;
+-- 2.1 Each city with its country
+select ci.name as city, co.name as country
+from city ci
+join country co on co.code = ci.countrycode
+order by country, city;
+
+-- 2.2 Each country with its capital
+select co.name as country, ci.name as capital
+from country co
+left join city ci on ci.id = co.capital
+order by country;
 
 -- 2.3 Country, city and language
--- Languages are recorded per country, so each city repeats once per language.
-SELECT co.Name AS Country, ci.Name AS City, cl.Language
-FROM country co
-JOIN city ci ON ci.CountryCode = co.Code
-JOIN countrylanguage cl ON cl.CountryCode = co.Code
-ORDER BY Country, City, cl.Language;
+select co.name as country, ci.name as city, cl.language
+from country co
+join city ci on ci.countrycode = co.code
+join countrylanguage cl on cl.countrycode = co.code
+order by country, city, cl.language;
 
 -- 2.4 Countries with no city in the city table
-SELECT co.Name AS Country
-FROM country co LEFT JOIN city ci ON ci.CountryCode = co.Code
-WHERE ci.ID IS NULL ORDER BY Country;
+select co.name as country
+from country co
+left join city ci on ci.countrycode = co.code
+where ci.id is null
+order by country;
+
 
 -- ================= Objective 3: Population reports =================
+
 -- 3.1 Number of countries per continent
-SELECT Continent, COUNT(*) AS Total_Countries FROM country
-GROUP BY Continent ORDER BY Total_Countries DESC;
+select continent, count(*) as total_countries
+from country
+group by continent
+order by total_countries desc;
 
 -- 3.2 Total population per continent
-SELECT Continent, SUM(Population) AS Total_Population FROM country
-GROUP BY Continent ORDER BY Total_Population DESC;
+select continent, sum(population) as total_population
+from country
+group by continent
+order by total_population desc;
 
 -- 3.3 Average country population per continent
-SELECT Continent, ROUND(AVG(Population)) AS Avg_Population FROM country
-GROUP BY Continent ORDER BY Avg_Population DESC;
+select continent, round(avg(population)) as avg_population
+from country
+group by continent
+order by avg_population desc;
 
 -- 3.4 Continents with more than 500 million people
-SELECT Continent, SUM(Population) AS Total_Population FROM country
-GROUP BY Continent HAVING SUM(Population) > 500000000
-ORDER BY Total_Population DESC;
+select continent, sum(population) as total_population
+from country
+group by continent
+having sum(population) > 500000000
+order by total_population desc;
+
 
 -- ================= Objective 4: Advanced analysis =================
+
 -- 4.1 Countries with more than 100 million people
-SELECT Name, Continent, Population FROM country
-WHERE Population > 100000000 ORDER BY Population DESC;
+select name, continent, population
+from country
+where population > 100000000
+order by population desc;
 
 -- 4.2 Top 5 most populated countries in each continent
-SELECT Continent, Name, Population, Position
-FROM (SELECT Continent, Name, Population,
-             ROW_NUMBER() OVER (PARTITION BY Continent ORDER BY Population DESC, Name) AS Position
-      FROM country) ranked
-WHERE Position <= 5 ORDER BY Continent, Position;
+select continent, name, population, position
+from (
+    select continent, name, population,
+           row_number() over (
+               partition by continent
+               order by population desc, name
+           ) as position
+    from country
+) ranked
+where position <= 5
+order by continent, position;
 
 -- 4.3 Each country's share of its continent's population
-SELECT Continent, Name, Population,
-       ROUND(100 * Population / NULLIF(SUM(Population) OVER (PARTITION BY Continent), 0), 2) AS Share_Percent
-FROM country ORDER BY Continent, Share_Percent DESC;
+select continent, name, population,
+       round(
+           100 * population /
+           nullif(sum(population) over (partition by continent), 0),
+           2
+       ) as share_percent
+from country
+order by continent, share_percent desc;
 
 -- 4.4 Countries above their continent's average population
-SELECT Continent, Name, Population, ROUND(Continent_Avg) AS Continent_Avg
-FROM (SELECT Continent, Name, Population,
-             AVG(Population) OVER (PARTITION BY Continent) AS Continent_Avg
-      FROM country) t
-WHERE Population > Continent_Avg ORDER BY Continent, Population DESC;
+select continent, name, population,
+       round(continent_avg) as continent_avg
+from (
+    select continent, name, population,
+           avg(population) over (
+               partition by continent
+           ) as continent_avg
+    from country
+) t
+where population > continent_avg
+order by continent, population desc;
+
 
 -- ================= Objective 5: Stored procedures =================
-DROP PROCEDURE IF EXISTS CountriesByContinent;
-DROP PROCEDURE IF EXISTS TopCitiesByCountry;
-DROP PROCEDURE IF EXISTS OfficialLanguageCount;
-DROP PROCEDURE IF EXISTS ContinentSummary;
-DELIMITER //
+
+drop procedure if exists countriesbycontinent;
+drop procedure if exists topcitiesbycountry;
+drop procedure if exists officiallanguagecount;
+drop procedure if exists continentsummary;
+
+delimiter //
+
 -- 5.1 Countries in a chosen continent
-CREATE PROCEDURE CountriesByContinent(IN p_continent VARCHAR(20))
-BEGIN
-  SELECT Name, Region, Population FROM country
-  WHERE Continent = p_continent ORDER BY Name;
-END //
+create procedure countriesbycontinent(in p_continent varchar(20))
+begin
+    select name, region, population
+    from country
+    where continent = p_continent
+    order by name;
+end //
 
--- 5.2 Top 5 cities of a chosen country (3-letter code)
-CREATE PROCEDURE TopCitiesByCountry(IN p_code CHAR(3))
-BEGIN
-  SELECT Name, District, Population FROM city
-  WHERE CountryCode = p_code ORDER BY Population DESC LIMIT 5;
-END //
+-- 5.2 Top 5 cities of a chosen country
+create procedure topcitiesbycountry(in p_code char(3))
+begin
+    select name, district, population
+    from city
+    where countrycode = p_code
+    order by population desc
+    limit 5;
+end //
 
--- 5.3 Number of official languages per country (0 if none recorded)
-CREATE PROCEDURE OfficialLanguageCount()
-BEGIN
-  SELECT co.Name AS Country, COUNT(cl.Language) AS Official_Languages
-  FROM country co
-  LEFT JOIN countrylanguage cl ON cl.CountryCode = co.Code AND cl.IsOfficial = 'T'
-  GROUP BY co.Code, co.Name ORDER BY Official_Languages DESC, co.Name;
-END //
+-- 5.3 Number of official languages per country
+create procedure officiallanguagecount()
+begin
+    select co.name as country,
+           count(cl.language) as official_languages
+    from country co
+    left join countrylanguage cl
+        on cl.countrycode = co.code
+        and cl.isofficial = 't'
+    group by co.code, co.name
+    order by official_languages desc, co.name;
+end //
 
 -- 5.4 Population summary of a chosen continent
-CREATE PROCEDURE ContinentSummary(IN p_continent VARCHAR(20))
-BEGIN
-  SELECT p_continent AS Continent, COUNT(*) AS Total_Countries,
-         SUM(Population) AS Total_Population, ROUND(AVG(Population)) AS Avg_Population,
-         MAX(Population) AS Highest_Population, MIN(Population) AS Lowest_Population
-  FROM country WHERE Continent = p_continent;
-END //
-DELIMITER ;
+create procedure continentsummary(in p_continent varchar(20))
+begin
+    select p_continent as continent,
+           count(*) as total_countries,
+           sum(population) as total_population,
+           round(avg(population)) as avg_population,
+           max(population) as highest_population,
+           min(population) as lowest_population
+    from country
+    where continent = p_continent;
+end //
 
-CALL CountriesByContinent('Asia');
-CALL TopCitiesByCountry('IND');
-CALL OfficialLanguageCount();
-CALL ContinentSummary('Europe');
+delimiter ;
+
+-- Execute stored procedures
+call countriesbycontinent('asia');
+call topcitiesbycountry('ind');
+call officiallanguagecount();
+call continentsummary('europe');
+
 
 -- ================= Objective 6: Track population changes =================
+
 -- 6.1 Audit table
-CREATE TABLE IF NOT EXISTS city_population_audit (
-  Audit_ID INT AUTO_INCREMENT PRIMARY KEY,
-  City_ID INT NOT NULL,
-  City_Name CHAR(35) NOT NULL,
-  Old_Population INT NOT NULL,
-  New_Population INT NOT NULL,
-  Changed_At TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+create table if not exists city_population_audit (
+    audit_id int auto_increment primary key,
+    city_id int not null,
+    city_name char(35) not null,
+    old_population int not null,
+    new_population int not null,
+    changed_at timestamp default current_timestamp
 );
 
--- 6.2 Trigger: record old and new population when it changes
-DROP TRIGGER IF EXISTS trg_city_population_audit;
-DELIMITER //
-CREATE TRIGGER trg_city_population_audit AFTER UPDATE ON city
-FOR EACH ROW
-BEGIN
-  IF OLD.Population <> NEW.Population THEN
-    INSERT INTO city_population_audit (City_ID, City_Name, Old_Population, New_Population)
-    VALUES (OLD.ID, OLD.Name, OLD.Population, NEW.Population);
-  END IF;
-END //
-DELIMITER ;
+-- 6.2 Trigger: Record old and new population when it changes
+drop trigger if exists trg_city_population_audit;
 
--- 6.3 Update one city and check the audit table (+1000 is a demo value)
-UPDATE city SET Population = Population + 1000 WHERE ID = 1024;
-SELECT * FROM city_population_audit WHERE City_ID = 1024;
+delimiter //
+
+create trigger trg_city_population_audit
+after update on city
+for each row
+begin
+    if old.population <> new.population then
+        insert into city_population_audit (
+            city_id,
+            city_name,
+            old_population,
+            new_population
+        )
+        values (
+            old.id,
+            old.name,
+            old.population,
+            new.population
+        );
+    end if;
+end //
+
+delimiter ;
+
+-- 6.3 Update one city and check the audit table
+update city
+set population = population + 1000
+where id = 1024;
+
+select *
+from city_population_audit
+where city_id = 1024;
 
 -- 6.4 Full change history
-SELECT Audit_ID, City_Name, Old_Population, New_Population,
-       New_Population - Old_Population AS Change_In_Population, Changed_At
-FROM city_population_audit ORDER BY Changed_At, Audit_ID;
+select audit_id,
+       city_name,
+       old_population,
+       new_population,
+       new_population - old_population as change_in_population,
+       changed_at
+from city_population_audit
+order by changed_at, audit_id;
