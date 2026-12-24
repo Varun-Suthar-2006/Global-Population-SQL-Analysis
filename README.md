@@ -9,7 +9,7 @@ Sapphire IQ wants to understand how population is spread across countries, citie
 `data/world.sql` has three tables: `country`, `city` and `countrylanguage`, linked by country code.
 
 ## 3. What is covered
-All queries are in `sql/world_analysis.sql`. `sql/world_complete_project.sql` combines the data and queries.
+All queries are in `sql/world_analysis.sql`.
 
 | Objective | Topic | SQL used |
 |---|---|---|
@@ -26,18 +26,19 @@ All queries are in `sql/world_analysis.sql`. `sql/world_complete_project.sql` co
 - Share % = 100 x country population / continent population
 
 ## 5. Result previews
-MySQL Workbench screenshots:
+MySQL Workbench screenshots.
 
-![All countries](screenshots/all_countries.png)
-![Countries by continent](screenshots/countries_by_continent.png)
-![Audit history](screenshots/audit_history.png)
+**Task 1.1: All countries**
 
-Tables rendered from query output:
+![All countries](screenshot/Screenshot%202026-12-24%20153940.png)
 
-![Continents](screenshots/continent_population.png)
-![Large countries](screenshots/large_countries.png)
-![Large cities](screenshots/large_cities.png)
-![Top cities of India](screenshots/india_top_cities.png)
+**Task 1.3: Countries with their continent (Asia shown)**
+
+![Countries in Asia](screenshot/Screenshot%202026-12-24%20154007.png)
+
+**Task 6.4: Population change history**
+
+![Population audit history](screenshot/Screenshot%202026-12-24%20154032.png)
 
 ## 6. Key findings
 1. Asia holds about 61% of the population in this database, followed by Africa (12.9%) and Europe (12.0%).
@@ -69,9 +70,8 @@ Joins produced combined country, city and language reports. Aggregate and window
 **Conclusion:** Population is heavily concentrated in Asia, with China and India holding about 37.7% of the total. The sample data is old, so current data should be used for real business decisions.
 
 ## 8. How to run
-Open `sql/world_complete_project.sql` in MySQL Workbench and run it. It imports the data and runs every task. It reloads the `world` database from scratch.
-
-Alternatively, run `data/world.sql`, then `sql/world_analysis.sql`. Output from a test run on MariaDB is in `results/query_results.txt`.
+1. In MySQL Workbench, run `data/world.sql`.
+2. Run `sql/world_analysis.sql`.
 
 ## 9. Limitations
 - The sample data is old and does not show current population.
