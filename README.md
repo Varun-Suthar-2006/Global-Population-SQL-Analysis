@@ -28,8 +28,9 @@ All queries are in `sql/world_analysis.sql`.
 ## 5. Result previews
 Rendered from the query output.
 
-![Continents](screenshots/continent_population.png)
-![Large countries](screenshots/large_countries.png)
+![Continents](screenshot/Screenshot 2026-12-24 154032.png)
+![Large countries](screenshot/<img width="1918" height="1026" alt="Screenshot 2026-12-24 154024" src="https://github.com/user-attachments/assets/1147a057-ce5d-4bdb-94a3-2aec957c7226" />
+.png)
 ![Large cities](screenshots/large_cities.png)
 ![Top cities of India](screenshots/india_top_cities.png)
 ![Audit history](screenshots/audit_history.png)
